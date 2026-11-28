@@ -88,11 +88,11 @@ jobs:
 
           if not re.search(r"</head>", html, flags=re.IGNORECASE):
               raise SystemExit("Generated page has no closing head tag")
-          if not re.search(r"<body\\b[^>]*>", html, flags=re.IGNORECASE):
+          if not re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE):
               raise SystemExit("Generated page has no body tag")
 
           html = re.sub(r"</head>", style + "</head>", html, count=1, flags=re.IGNORECASE)
-          html = re.sub(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner,
+          html = re.sub(r"(<body\b[^>]*>)", lambda match: match.group(1) + banner,
                         html, count=1, flags=re.IGNORECASE)
           path.write_text(html, encoding="utf-8")
           print("Added AI management disclosure to build/web/index.html")
