@@ -51,6 +51,53 @@ jobs:
           echo "Web export files:"
           find build/web -maxdepth 1 -type f -printf '%f (%s bytes)\\n' | sort
 
+      - name: Add AI management disclosure to the website
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("build/web/index.html")
+          html = path.read_text(encoding="utf-8")
+
+          if 'id="ai-management-disclosure"' in html:
+              raise SystemExit("AI management disclosure already exists")
+
+          style = """<style id="ai-management-disclosure-style">
+          .ai-management-disclosure {
+            position: relative; z-index: 1000; width: 100%; margin: 0;
+            padding: 9px clamp(14px, 2.4vw, 28px); box-sizing: border-box;
+            border-top: 3px solid #bd7a3a;
+            border-bottom: 1px solid rgba(255,255,255,.18);
+            background: #f5efe6; color: #2b211a;
+            font: 500 13px/1.5 system-ui, sans-serif; text-align: center;
+          }
+          .ai-management-disclosure strong { font-weight: 800; }
+          @media (prefers-color-scheme: dark) {
+            .ai-management-disclosure { background: #28231f; color: #f3e9df; }
+          }
+          </style>"""
+
+          banner = (
+              '<div id="ai-management-disclosure" class="ai-management-disclosure" role="note">'
+              '<strong>Управление сайтом:</strong> этот сайт управляется ИИ-агентами по моим запросам. '
+              'Я задаю задачи, но не контролирую каждый шаг ИИ и не могу проверить все его действия и изменения. '
+              'Возможны ошибки, неточности и сбои; важную информацию проверяйте самостоятельно.'
+              '</div>'
+          )
+
+          if not re.search(r"</head>", html, flags=re.IGNORECASE):
+              raise SystemExit("Generated page has no closing head tag")
+          if not re.search(r"<body\\b[^>]*>", html, flags=re.IGNORECASE):
+              raise SystemExit("Generated page has no body tag")
+
+          html = re.sub(r"</head>", style + "</head>", html, count=1, flags=re.IGNORECASE)
+          html = re.sub(r"(<body\\b[^>]*>)", lambda match: match.group(1) + banner,
+                        html, count=1, flags=re.IGNORECASE)
+          path.write_text(html, encoding="utf-8")
+          print("Added AI management disclosure to build/web/index.html")
+          PY
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
