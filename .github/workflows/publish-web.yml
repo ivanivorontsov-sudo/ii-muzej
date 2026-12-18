@@ -7,6 +7,7 @@ on:
     paths:
       - "game/**"
       - ".github/workflows/publish-web.yml"
+      - "web/**"
   workflow_dispatch:
 
 permissions:
@@ -120,6 +121,23 @@ jobs:
           html = re.sub(r"</body>", close_script + "</body>", html, count=1, flags=re.IGNORECASE)
           path.write_text(html, encoding="utf-8")
           print("Added dismissible AI management disclosure to build/web/index.html")
+          PY
+
+      - name: Add Yandex.Metrika (webvisor disabled) to the website
+        run: |
+          cp web/metrika.js build/web/metrika.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("build/web/index.html")
+          html = path.read_text(encoding="utf-8")
+          tag = '<script src="/ii-muzej/metrika.js" defer></script>'
+          if tag not in html:
+              if not re.search(r"</head>", html, flags=re.IGNORECASE):
+                  raise SystemExit("Generated page has no closing head tag")
+              html = re.sub(r"</head>", tag + "</head>", html, count=1, flags=re.IGNORECASE)
+          path.write_text(html, encoding="utf-8")
+          print("Added Yandex.Metrika to build/web/index.html")
           PY
 
       - name: Upload Pages artifact
