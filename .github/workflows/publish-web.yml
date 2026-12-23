@@ -123,21 +123,36 @@ jobs:
           print("Added dismissible AI management disclosure to build/web/index.html")
           PY
 
-      - name: Add Yandex.Metrika (webvisor disabled) to the website
+      - name: Verify the website does not load Yandex.Metrika
         run: |
-          cp web/metrika.js build/web/metrika.js
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          path = Path("build/web/index.html")
-          html = path.read_text(encoding="utf-8")
-          tag = '<script src="/ii-muzej/metrika.js" defer></script>'
-          if tag not in html:
-              if not re.search(r"</head>", html, flags=re.IGNORECASE):
-                  raise SystemExit("Generated page has no closing head tag")
-              html = re.sub(r"</head>", tag + "</head>", html, count=1, flags=re.IGNORECASE)
-          path.write_text(html, encoding="utf-8")
-          print("Added Yandex.Metrika to build/web/index.html")
+
+          root = Path("build/web")
+          needles = (
+              "mc.yandex.ru",
+              "metrika.js",
+              "yandex.ru/metrika",
+              "114858216",
+              "Яндекс.Метрика",
+              "Yandex.Metrika",
+          )
+          hits = []
+          for path in sorted(root.rglob("*")):
+              if not path.is_file():
+                  continue
+              if path.suffix.lower() not in {".html", ".js", ".json", ".css", ".txt", ".map"}:
+                  continue
+              text = path.read_text(encoding="utf-8", errors="ignore")
+              for needle in needles:
+                  if needle.lower() in text.lower() or needle in text:
+                      hits.append(f"{path}: {needle}")
+          leftover = root / "metrika.js"
+          if leftover.exists():
+              hits.append(str(leftover))
+          if hits:
+              raise SystemExit("Yandex.Metrika remnants found:\n" + "\n".join(hits))
+          print("Verified: web build does not load Yandex.Metrika or mc.yandex.ru")
           PY
 
       - name: Upload Pages artifact
